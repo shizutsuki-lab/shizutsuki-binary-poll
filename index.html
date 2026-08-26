@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>二択アンケート | SHIZUTSUKI TOOLS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --gold:#d4af6a;
+    --gold-bright:#f0cf8c;
+    --pink:#f4a6c6;
+    --teal:#5fd3c4;
+    --night1:#0b0e21;
+    --night2:#141a3a;
+    --night3:#1c2350;
+    --card-bg:rgba(255,255,255,0.04);
+    --text-main:#f5f0e6;
+    --text-sub:#b9bede;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    min-height:100vh;
+    font-family:"Shippori Mincho", serif;
+    background:
+      radial-gradient(circle at 15% 8%, rgba(244,166,198,0.12), transparent 40%),
+      radial-gradient(circle at 85% 15%, rgba(95,211,196,0.12), transparent 45%),
+      radial-gradient(circle at 50% 90%, rgba(212,175,106,0.1), transparent 50%),
+      linear-gradient(180deg, var(--night1) 0%, var(--night2) 55%, var(--night3) 100%);
+    color:var(--text-main);
+    padding:28px 16px 40px;
+    -webkit-tap-highlight-color:transparent;
+    display:flex;
+    justify-content:center;
+  }
+  .stars{
+    position:fixed; inset:0; pointer-events:none; z-index:0;
+    background-image:
+      radial-gradient(1.5px 1.5px at 20% 20%, rgba(255,255,255,0.6), transparent),
+      radial-gradient(1.5px 1.5px at 70% 10%, rgba(255,255,255,0.5), transparent),
+      radial-gradient(1px 1px at 40% 60%, rgba(255,255,255,0.4), transparent),
+      radial-gradient(1.5px 1.5px at 90% 50%, rgba(255,255,255,0.5), transparent),
+      radial-gradient(1px 1px at 10% 80%, rgba(255,255,255,0.4), transparent),
+      radial-gradient(1.5px 1.5px at 60% 85%, rgba(255,255,255,0.45), transparent);
+    opacity:0.7;
+  }
+  .wrap{ position:relative; z-index:1; max-width:440px; width:100%; margin:0 auto; }
+
+  header{ text-align:center; margin-bottom:26px; }
+  .brand{
+    font-size:12px; letter-spacing:0.28em; color:var(--gold);
+    text-transform:uppercase; margin-bottom:8px; opacity:0.9;
+  }
+  h1{
+    font-size:24px; font-weight:700; margin:0 0 8px;
+    background:linear-gradient(90deg, var(--gold-bright), var(--pink) 55%, var(--teal));
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .sub{ font-size:14px; color:var(--text-sub); margin:0; letter-spacing:0.03em; }
+
+  /* ---------- 投票前 ---------- */
+  #vote-screen{ display:flex; flex-direction:column; gap:16px; }
+  .vote-btn{
+    border:none; border-radius:22px; cursor:pointer;
+    font-family:inherit; font-weight:800; font-size:19px;
+    padding:34px 20px; text-align:center;
+    color:#1a1120;
+    box-shadow:0 12px 30px rgba(0,0,0,0.3);
+    transition:transform 0.08s ease, filter 0.15s ease, opacity 0.2s ease;
+    line-height:1.6;
+  }
+  .vote-btn .tag{
+    display:block; font-size:12px; letter-spacing:0.15em; margin-bottom:6px;
+    opacity:0.75; font-weight:700;
+  }
+  .vote-btn.v1{ background:linear-gradient(135deg, var(--pink), #ffc7dd); }
+  .vote-btn.v2{ background:linear-gradient(135deg, var(--teal), #a8f2e8); }
+  .vote-btn:active{ transform:scale(0.96); filter:brightness(0.93); }
+  .vote-btn:disabled{ opacity:0.5; pointer-events:none; }
+
+  .loading-note{
+    text-align:center; font-size:12px; color:var(--text-sub); margin-top:4px;
+  }
+
+  /* ---------- 投票後（結果） ---------- */
+  #result-screen{ display:none; flex-direction:column; gap:14px; }
+
+  .voted-badge{
+    text-align:center; font-size:13px; color:var(--gold-bright);
+    letter-spacing:0.06em; margin-bottom:2px;
+  }
+
+  .result-row{
+    border-radius:18px; padding:16px 18px;
+    border:1px solid rgba(255,255,255,0.1);
+  }
+  .result-row.r1{ background:linear-gradient(135deg, rgba(244,166,198,0.16), rgba(255,255,255,0.03)); }
+  .result-row.r2{ background:linear-gradient(135deg, rgba(95,211,196,0.16), rgba(255,255,255,0.03)); }
+
+  .result-top{
+    display:flex; justify-content:space-between; align-items:baseline; margin-bottom:10px;
+  }
+  .result-label{ font-size:14px; font-weight:700; letter-spacing:0.05em; }
+  .r1 .result-label{ color:#ffd9ea; }
+  .r2 .result-label{ color:#c9fff5; }
+  .result-nums{ font-size:14px; color:var(--text-sub); }
+  .result-nums .pct{ font-size:22px; font-weight:800; color:var(--gold-bright); margin-left:6px; }
+
+  .bar-track{
+    width:100%; height:16px; border-radius:999px;
+    background:rgba(255,255,255,0.08); overflow:hidden;
+  }
+  .bar-fill{ height:100%; border-radius:999px; transition:width 0.4s ease; width:0%; }
+  .bar-fill.r1{ background:linear-gradient(90deg, var(--pink), #ff9ecb); }
+  .bar-fill.r2{ background:linear-gradient(90deg, var(--teal), #7fe9da); }
+
+  .total-line{
+    text-align:center; font-size:14px; color:var(--text-sub); margin-top:2px;
+  }
+  .total-line .n{ font-size:20px; font-weight:800; color:var(--text-main); margin:0 3px; }
+
+  .action-row{ display:flex; flex-direction:column; gap:10px; margin-top:8px; }
+  .btn-share, .btn-back{
+    width:100%; padding:15px 0; border-radius:16px;
+    font-family:inherit; font-size:15px; font-weight:700;
+    border:none; cursor:pointer;
+    transition:transform 0.08s ease, filter 0.15s ease;
+  }
+  .btn-share{
+    color:#1a1120;
+    background:linear-gradient(120deg, var(--gold-bright), var(--gold));
+  }
+  .btn-back{
+    background:rgba(255,255,255,0.06);
+    color:var(--text-main);
+    border:1px solid rgba(255,255,255,0.16);
+  }
+  .btn-share:active, .btn-back:active{ transform:scale(0.97); filter:brightness(0.94); }
+
+  .toast{
+    position:fixed; left:50%; bottom:24px; transform:translateX(-50%) translateY(20px);
+    background:rgba(20,26,58,0.95); color:var(--text-main);
+    border:1px solid var(--gold); padding:12px 20px; border-radius:12px;
+    font-size:14px; opacity:0; pointer-events:none; z-index:50;
+    transition:opacity 0.25s ease, transform 0.25s ease;
+    max-width:88%; text-align:center;
+  }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+
+  footer{
+    text-align:center; margin-top:32px; font-size:11px; color:var(--text-sub);
+    letter-spacing:0.05em;
+  }
+  footer a{ color:var(--gold); text-decoration:none; }
+</style>
+</head>
+<body>
+<div class="stars"></div>
+<div class="wrap">
+
+  <header>
+    <div class="brand">SHIZUTSUKI TOOLS</div>
+    <h1>二択アンケート</h1>
+    <p class="sub">あなたはどっち？</p>
+  </header>
+
+  <!-- 投票前画面 -->
+  <div id="vote-screen">
+    <button class="vote-btn v1" id="btn-vote1" onclick="vote(1)">
+      <span class="tag">CHOICE 1</span>
+      ①に投票
+    </button>
+    <button class="vote-btn v2" id="btn-vote2" onclick="vote(2)">
+      <span class="tag">CHOICE 2</span>
+      ②に投票
+    </button>
+    <div class="loading-note" id="loading-note"></div>
+  </div>
+
+  <!-- 投票後（結果）画面 -->
+  <div id="result-screen">
+    <div class="voted-badge" id="voted-badge">投票ありがとうございました</div>
+
+    <div class="result-row r1">
+      <div class="result-top">
+        <span class="result-label">①</span>
+        <span class="result-nums"><span id="count1">0</span>票<span class="pct" id="pct1">0%</span></span>
+      </div>
+      <div class="bar-track"><div class="bar-fill r1" id="bar1"></div></div>
+    </div>
+
+    <div class="result-row r2">
+      <div class="result-top">
+        <span class="result-label">②</span>
+        <span class="result-nums"><span id="count2">0</span>票<span class="pct" id="pct2">0%</span></span>
+      </div>
+      <div class="bar-track"><div class="bar-fill r2" id="bar2"></div></div>
+    </div>
+
+    <div class="total-line">総投票数 <span class="n" id="total">0</span> 票</div>
+
+    <div class="action-row">
+      <button class="btn-share" onclick="shareResult()">結果を共有</button>
+      <button class="btn-back" onclick="goBackToArticle()">noteの記事に戻る</button>
+    </div>
+  </div>
+
+  <footer>
+    Created by <a href="https://note.com/joyful_garlic519" target="_blank" rel="noopener">静月</a>
+  </footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+
+  // ============================================================
+  // ▼▼▼ ここを記事ごとに書き換えてください ▼▼▼
+  //
+  // 「noteの記事に戻る」ボタンの遷移先URL
+  const ARTICLE_URL = "https://note.com/joyful_garlic519";
+  //
+  // このアンケート専用の識別ID。
+  // 同じサイトで複数のアンケートを使い回す場合は、記事ごとに
+  // 必ず違う文字列に変更してください（投票済みフラグと結果表示のキーになります）。
+  const POLL_ID = "poll_default";
+  // ▲▲▲ ここまで ▲▲▲
+  // ============================================================
+
+  const VOTED_KEY = "shizutsuki_voted_" + POLL_ID;
+  const API = "/.netlify/functions/poll";
+
+  const els = {
+    voteScreen: document.getElementById('vote-screen'),
+    resultScreen: document.getElementById('result-screen'),
+    btn1: document.getElementById('btn-vote1'),
+    btn2: document.getElementById('btn-vote2'),
+    loadingNote: document.getElementById('loading-note'),
+    votedBadge: document.getElementById('voted-badge'),
+    count1: document.getElementById('count1'),
+    count2: document.getElementById('count2'),
+    pct1: document.getElementById('pct1'),
+    pct2: document.getElementById('pct2'),
+    bar1: document.getElementById('bar1'),
+    bar2: document.getElementById('bar2'),
+    total: document.getElementById('total'),
+    toast: document.getElementById('toast'),
+  };
+
+  function showToast(msg){
+    els.toast.textContent = msg;
+    els.toast.classList.add('show');
+    setTimeout(function(){ els.toast.classList.remove('show'); }, 2400);
+  }
+
+  function showResults(data, myChoice){
+    const v1 = data.vote1 || 0;
+    const v2 = data.vote2 || 0;
+    const total = v1 + v2;
+    const p1 = total > 0 ? Math.round((v1/total)*1000)/10 : 0;
+    const p2 = total > 0 ? Math.round((v2/total)*1000)/10 : 0;
+
+    els.count1.textContent = v1;
+    els.count2.textContent = v2;
+    els.pct1.textContent = p1 + '%';
+    els.pct2.textContent = p2 + '%';
+    els.bar1.style.width = p1 + '%';
+    els.bar2.style.width = p2 + '%';
+    els.total.textContent = total;
+
+    if(myChoice){
+      els.votedBadge.textContent = '「' + (myChoice === 1 ? '①' : '②') + '」に投票しました';
+    } else {
+      els.votedBadge.textContent = 'この端末では投票済みです';
+    }
+
+    els.voteScreen.style.display = 'none';
+    els.resultScreen.style.display = 'flex';
+
+    window.__lastResult = { v1: v1, v2: v2, total: total, p1: p1, p2: p2 };
+  }
+
+  async function fetchResults(){
+    const res = await fetch(API, { method: 'GET' });
+    if(!res.ok) throw new Error('fetch_failed');
+    return await res.json();
+  }
+
+  window.vote = async function(choice){
+    // 連打・二重送信防止：即座にボタンを無効化
+    els.btn1.disabled = true;
+    els.btn2.disabled = true;
+    els.loadingNote.textContent = '送信中…';
+
+    try{
+      const res = await fetch(API, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ choice: choice })
+      });
+      if(!res.ok) throw new Error('vote_failed');
+      const data = await res.json();
+
+      localStorage.setItem(VOTED_KEY, JSON.stringify({ choice: choice, at: Date.now() }));
+      showResults(data, choice);
+    }catch(e){
+      els.loadingNote.textContent = '通信に失敗しました。電波の良い場所でもう一度お試しください。';
+      els.btn1.disabled = false;
+      els.btn2.disabled = false;
+    }
+  };
+
+  window.goBackToArticle = function(){
+    window.location.href = ARTICLE_URL;
+  };
+
+  window.shareResult = async function(){
+    const r = window.__lastResult;
+    if(!r) return;
+
+    const text =
+      '二択アンケート結果\n\n' +
+      '①：' + r.v1 + '票（' + r.p1 + '%）\n' +
+      '②：' + r.v2 + '票（' + r.p2 + '%）\n\n' +
+      '総投票数 ' + r.total + '票';
+
+    if(navigator.share){
+      try{ await navigator.share({ text: text }); }
+      catch(e){ /* ユーザーによるキャンセル等は無視 */ }
+    } else {
+      try{
+        await navigator.clipboard.writeText(text);
+        showToast('結果をクリップボードにコピーしました');
+      }catch(e){
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try{ document.execCommand('copy'); showToast('結果をクリップボードにコピーしました'); }
+        catch(err){ showToast('コピーに失敗しました'); }
+        document.body.removeChild(ta);
+      }
+    }
+  };
+
+  // 初期化：この端末が投票済みかどうかを確認
+  (async function init(){
+    let voted = null;
+    try{
+      const raw = localStorage.getItem(VOTED_KEY);
+      if(raw) voted = JSON.parse(raw);
+    }catch(e){ voted = null; }
+
+    if(voted && (voted.choice === 1 || voted.choice === 2)){
+      els.voteScreen.style.display = 'none';
+      try{
+        const data = await fetchResults();
+        showResults(data, null);
+      }catch(e){
+        els.resultScreen.style.display = 'none';
+        els.voteScreen.style.display = 'flex';
+        els.loadingNote.textContent = '結果の取得に失敗しました。再読み込みしてください。';
+      }
+    }
+  })();
+
+})();
+</script>
+</body>
+</html>
